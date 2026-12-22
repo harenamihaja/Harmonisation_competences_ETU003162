@@ -48,11 +48,11 @@
             <h2>Nouveau prêt</h2>
 
             <div class="col-auto">
-                <label class="visually-hidden" for="autoSizingInput">Nom de l'emprunteur</label>
+                <label class="visually-hidden" for="emprunteur">Nom de l'emprunteur</label>
                 <input type="text" class="form-control" id="emprunteur" placeholder="emprunteur" name="emprunteur">
             </div>
             <div class="col-auto">
-                <label class="visually-hidden" for="autoSizingInputGroup">E-mail</label>
+                <label class="visually-hidden" for="email">E-mail</label>
                 <div class="input-group">
                     <div class="input-group-text">@</div>
                     <input type="email" class="form-control" id="email" placeholder="email" name="email">
@@ -61,8 +61,8 @@
 
             <div class="col-auto">
                 <div class="input-group">
-                    <label class="input-group-text" for="autoSizingSelect">Equipement</label>
-                    <select class="form-select" id="autoSizingSelect">
+                    <label class="input-group-text" for="equipement">Equipement</label>
+                    <select class="form-select" id="equipement" name="equipement">
                         <option value="VP-001">Vidéoprojecteur</option>
                         <option value="VP-002">ordinateur</option>
                         <option value="VP-003">souris</option>
@@ -72,7 +72,7 @@
             </div>
             <div class="row g-3">
                 <div class="col">
-                    <label class="visually-hidden" for="autoSizingInputGroup">date de sortie</label>
+                    <label class="visually-hidden" for="date_sortie">date de sortie</label>
                     <div class="input-group">
                         <div class="input-group-text">Date de sortie</div>
                         <input type="date" class="form-control" id="date_sortie" placeholder="date de sortie"
@@ -80,7 +80,7 @@
                     </div>
                 </div>
                 <div class="col">
-                    <label class="visually-hidden" for="autoSizingInputGroup">date de retour</label>
+                    <label class="visually-hidden" for="date_retour">date de retour</label>
                     <div class="input-group">
                         <div class="input-group-text">Date de retour</div>
                         <input type="date" class="form-control" id="date_retour" placeholder="date de retour"
@@ -91,8 +91,8 @@
 
             <div class="col-auto">
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="autoSizingCheck">
-                    <label class="form-check-label" for="autoSizingCheck">
+                    <input class="form-check-input" type="checkbox" id="souvenir" name="souvenir">
+                    <label class="form-check-label" for="souvenir">
                         se souvenir de moi
                     </label>
                 </div>
