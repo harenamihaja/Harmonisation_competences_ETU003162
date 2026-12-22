@@ -61,7 +61,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
+- **Partie / niveau** :quelle est la balise sémantique en html qui correspond au contenu de la page entre le header et le footer
 - **Essai seul avant le prompt** (durée, résultat) :
 - **Prompt envoyé** :
 - **Réponse retenue** (résumé) :
