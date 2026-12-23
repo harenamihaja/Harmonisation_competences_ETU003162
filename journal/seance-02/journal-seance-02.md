@@ -33,7 +33,10 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |---|---|---|---|---|
 |11:04 | 1 | Complété `schema.sql`  | Aucune | — |
 |12:47 | 1 | Partie 1 terminée (connexion PDO, exécution de `schema.sql` via `init.php`) | Plusieurs difficultés, notamment les syntaxes PHP/PDO que je ne connais pas | Recherche de la syntaxe et exemples partiels via l'IA, puis relecture du code |
-| | 2 | | | |
+|13:11 | 2 | Création de `index.php` (redirection `header('Location: liste.php')` + `exit`) et renommage des liens de navigation en `.php` | Aucune | — |
+|13:50 | 2 | `liste.php` : `require` de `inc/db.php`, connexion via `connecter()`, `SELECT * FROM equipements ORDER BY reference`, remplacement des lignes en dur par une boucle `foreach` avec `<?= ... ?>` | Ne savais pas comment mélanger PHP et HTML proprement dans le tableau (`foreach ... : ... endforeach;`) | Syntaxe alternative des boucles PHP dans les templates, vérifiée en relisant le code |
+|14:20 | 2 | Badge d'état coloré selon `etat` via la fonction `badgeEtatClass()`, lien « Voir » vers `detail.php?id=<?= (int) $eq['id'] ?>` | J'avais écrit des `if / elseif` pour associer l'état à la classe Bootstrap : code lourd et répétitif | Échange IA n° 3 : utilisation de `match` (PHP 8) avec `default`, testé dans le navigateur |
+|14:34 | 2 | Partie 2 terminée : la liste s'affiche depuis la base SQLite | Casse et accents de l'état (« Prêté » / « prêté ») qui donnaient le badge gris par défaut | `mb_strtolower(trim(...))` avant le `match` |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -49,7 +52,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
-> Réponse :
+> Réponse :`<?= ... ?>`  affiche juste la valeur mais one ne peut pas faire des operations ni des conditions dedans
+
+int est devant `$eq['id']` pour pourvoir envoyer la valeur de l'id en type int
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
@@ -148,6 +153,40 @@ bonne pratique : versionner plutôt schema.sql (et éventuellement seed.sql), pu
 - **Réponse rejetée ou modifiée** : 
 - **Vérification effectuée** : relecture de code 
 - **Apprentissage** : le fichier .sqlite n'est pas versionné car c'est la BDD binaire locale non modifiable manuellement ; c'est le schema.sql qu'il faut versionner
+
+
+
+### Échange n° 4
+
+- **Partie / niveau** : 2
+- **Essai seul avant le prompt** : 10 min, j'ai écrit ds conditions if
+- **Prompt envoyé** : au lieu d'utiliser des conditions if pour une correspondance y a til un moyen avec bonne pratique comme alternative, donne un exemple de code
+- **Réponse retenue** :
+Oui : l'expression match (PHP 8.0+) et le tableau associatif (dictionnaire) sont les deux meilleures alternatives aux if / elseif pour faire une correspondance
+$feu = 'rouge';
+
+$action = match ($feu) {
+    'vert'   => 'Avancer',
+    'orange' => 'Ralentir',
+    'rouge'  => 'S\'arrêter',
+    default  => 'Inconnu',
+};
+- **Réponse rejetée ou modifiée** : L'enum est rejetté car notre projet n'est pas encore assez structuré
+- **Vérification effectuée** : relecture de code et test navigateur
+- **Apprentissage** : le match faclite la correspondance et la lisibilite 
+
+
+### Échange n° 5
+
+- **Partie / niveau** : 2
+- **Essai seul avant le prompt** : 15 min, j'ai vérifié que la requête SQL et la boucle `foreach` fonctionnaient bien (l'état s'affichait), puis j'ai changé l'ordre des cas dans le `match` sans résultat
+- **Prompt envoyé** : Dans ma liste, l'état de chaque équipement s'affiche correctement (« Prêté », « Disponible »...), mais la couleur du badge est toujours celle du `default` (gris). J'utilise un `match` sur la valeur de `etat`. Pourquoi le `match` ne trouve-t-il aucune correspondance alors que le texte affiché est le bon ? Explique la cause sans réécrire tout le code
+- **Réponse retenue** :
+`match` utilise une comparaison stricte (`===`) : `'Prêté'` est différent de `'prêté'` (majuscule), et un espace en trop dans la valeur stockée suffit aussi à tomber dans `default`. Le texte s'affiche bien car l'affichage n'a pas besoin de correspondre à un cas précis, contrairement au `match`. Solution : normaliser la valeur avant la comparaison avec `mb_strtolower(trim($etat))` (`mb_` et non `strtolower`, sinon les caractères accentués comme « ê » ne sont pas gérés correctement en UTF-8), puis écrire les cas du `match` en minuscules : `'disponible'`, `'en panne'`, `'prêté'`.
+- **Réponse rejetée ou modifiée** : `strtolower` rejeté au profit de `mb_strtolower` à cause de l'accent de « Prêté ». J'ai gardé `default` pour les états inconnus.
+- **Vérification effectuée** : test dans le navigateur (Disponible en vert, En panne en jaune, Prêté en rouge) et relecture du code
+- **Apprentissage** : `match` compare de façon stricte, donc l'affichage correct d'une valeur ne prouve pas qu'elle correspond au cas attendu ; il faut normaliser (casse, espaces) avec `mb_strtolower(trim(...))` avant de comparer
+
 
 
 

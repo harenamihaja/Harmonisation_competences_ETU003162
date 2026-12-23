@@ -1,3 +1,22 @@
+<?php
+require __DIR__ . '/inc/db.php';
+
+$pdo = connecter();
+$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+
+
+function badgeEtatClass(string $etat): string
+{
+    return match (mb_strtolower(trim($etat))) {
+      'disponible' => 'text-bg-success',
+       'en panne' => 'text-bg-warning',
+       'prêté'     => 'text-bg-danger',
+        default   => 'text-bg-secondary',
+    };
+}
+
+?>
+
 <!DOCTYPE html>
 <html lang="fr" data-bs-theme="light">
 <head>
@@ -22,8 +41,8 @@
                 <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
                     <div class="navbar-nav">
                         <a class="nav-link" href="index.html">Accueil</a>
-                        <a class="nav-link active" aria-current="page" href="liste.html">Équipements</a>
-                        <a class="nav-link" href="formulaire.html">Nouveau prêt</a>
+                        <a class="nav-link active" aria-current="page" href="liste.php">Équipements</a>
+                        <a class="nav-link" href="formulaire.php">Nouveau prêt</a>
                         <button id="theme-toggle" class="btn btn-outline-secondary">changer theme </button>
                     </div>
                 </div>
@@ -41,29 +60,14 @@
         </tr>
       </thead>
       <tbody>
+        <?php foreach ($equipements as $eq): ?>
         <tr>
-          <td>VP-001</td><td>Vidéoprojecteur</td>
-          <td><span class="badge rounded-pill text-bg-success">Disponible</span></td>
-          <td><a href="detail.html"><span class="badge text-bg-primary">Voir</span></a></td>
+           <td><?= ($eq['reference']) ?></td>
+           <td><?= ($eq['designation']) ?></td>
+          <td><span class="badge rounded-pill <?= badgeEtatClass(e($eq['etat'])) ?>"><?= e($eq['etat']) ?></span></td>
+          <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
         </tr>
-         <tr>
-          <td>VP-002</td><td>ordinateur</td>
-          <td><span class="badge rounded-pill text-bg-warning">Prêté</span></td>
-          <td><a href="detail.html"><span class="badge text-bg-primary">Voir</span></a></td>
-        </tr>
-        <tr>
-          <td>VP-003</td><td>souris</td>
-          <td><span class="badge rounded-pill text-bg-danger">Danger</span></td>
-          <td><a href="detail.html"><span class="badge text-bg-primary">Voir</span></a></td>
-        </tr>
-        <tr>
-          <td>VP-004</td><td>cable</td>
-          <td><span class="badge rounded-pill text-bg-success">Disponible</span></td>
-          <td><a href="detail.html"><span class="badge text-bg-primary">Voir</span></a></td>
-        </tr>
-        
-
-        
+        <?php endforeach; ?>
       </tbody>
     </table>
   </div>
