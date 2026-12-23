@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Numéro ETU** | |
-| **Nom et prénom** | |
-| **Date** | |
+| **Numéro ETU** |ETU003162 |
+| **Nom et prénom** |RALIJAONA Harena Mihajasoa Tiana |
+| **Date** |23/12/2026 |
 | **Durée réelle** | |
-| **Dépôt public** | |
+| **Dépôt public** |https://github.com/harenamihaja/Harmonisation_competences_ETU003162.git |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
 | **Dernier commit** | |
-| **Système et version de PHP** | |
+| **Système et version de PHP** |WSL Linus - PHP 8.5.4 |
 
 ---
 
