@@ -188,7 +188,72 @@ $action = match ($feu) {
 - **Apprentissage** : `match` compare de façon stricte, donc l'affichage correct d'une valeur ne prouve pas qu'elle correspond au cas attendu ; il faut normaliser (casse, espaces) avec `mb_strtolower(trim(...))` avant de comparer
 
 
+### Échange n° 6
 
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 10 min, je savais faire un `SELECT` simple avec `query()` mais pas comment y ajouter une condition (`WHERE etat = ...`) de façon sûre pour remplir la liste des équipements disponibles du formulaire
+- **Prompt envoyé** : Comment effectuer une requête PDO avec une condition (WHERE) ? Je veux récupérer uniquement les équipements dont l'état est « Disponible ». Explique la syntaxe et donne un exemple court
+- **Réponse retenue** :
+Il faut utiliser une requête préparée avec un marqueur nommé (`:etat`) à la place de la valeur, puis fournir la valeur à `execute()` :
+```php
+$stmt = $pdo->prepare('SELECT * FROM equipements WHERE etat = :etat ORDER BY reference');
+$stmt->execute(['etat' => 'Disponible']);
+$equipement_dispo = $stmt->fetchAll();
+```
+`prepare()` envoie le modèle de la requête, `execute()` lui associe les valeurs, et `fetchAll()` retourne toutes les lignes. La valeur n'est jamais concaténée dans le SQL, ce qui protège contre l'injection SQL. Avec un `?` à la place de `:etat`, on passe un tableau simple (`execute(['Disponible'])`).
+- **Réponse rejetée ou modifiée** : la concaténation (`"... WHERE etat = '$etat'"`) a été écartée car vulnérable à l'injection SQL ; j'ai gardé les marqueurs nommés, plus lisibles que `?`
+- **Vérification effectuée** : relecture du code et test dans le navigateur (le select du formulaire n'affiche que les équipements « Disponible »)
+- **Apprentissage** : une condition dans PDO se fait avec `prepare()` + marqueur (`:etat`) + `execute([...])`, jamais en collant la variable dans la chaîne SQL
+
+### Échange n° 7
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 10 min, `INSERT` puis `UPDATE` écrits à la suite, sans savoir quoi faire si le second échoue
+- **Prompt envoyé** : Comment se déroule une insertion avec transaction en PDO (`INSERT` du prêt puis `UPDATE` de l'équipement) ? Explique brièvement
+- **Réponse retenue** : `beginTransaction()`, puis `INSERT` et `UPDATE`, puis `commit()` pour valider les deux ; en cas d'erreur, `rollBack()` annule tout (dans un `try/catch`)
+- **Réponse rejetée ou modifiée** : `try/catch` + `rollBack()` ajoutés autour de la transaction
+- **Vérification effectuée** : relecture du code et test d'un prêt dans le navigateur
+- **Apprentissage** : une transaction enregistre le prêt et le changement d'état ensemble ou pas du tout
+
+### Échange n° 8
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 15 min, mon formulaire pointe vers un fichier de traitement séparé, je ne voyais pas comment réafficher le formulaire avec les erreurs
+- **Prompt envoyé** : Comment faire pour que la même page PHP affiche le formulaire (GET) et traite l'envoi (POST) ? Donne la structure en quelques lignes
+- **Réponse retenue** : mettre le traitement en haut de `formulaire.php`, dans `if ($_SERVER['REQUEST_METHOD'] === 'POST') { ... }`, puis le HTML en dessous ; le `<form>` poste vers lui-même (`action=""`) ; en cas de succès `header('Location: liste.php'); exit;`
+- **Réponse rejetée ou modifiée** : j'ai fusionné `enregistrer_pret-traitement.php` dans `formulaire.php` (fichier supprimé) au lieu de garder deux fichiers
+- **Vérification effectuée** : ouverture de la page (formulaire affiché en GET) puis envoi (traitement en POST)
+- **Apprentissage** : la méthode HTTP (`$_SERVER['REQUEST_METHOD']`) permet de distinguer l'affichage du traitement dans un même fichier
+
+### Échange n° 9
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 10 min, je lisais `$_GET` mais je ne savais pas comment marquer l'option choisie dans le `<select>`
+- **Prompt envoyé** : Avec `formulaire.php?equipement=3`, comment présélectionner l'équipement 3 dans la liste déroulante ?
+- **Réponse retenue** : lire `$_GET['equipement']` (converti en entier) et, dans la boucle des `<option>`, ajouter l'attribut `selected` quand l'identifiant correspond : `<?= $eq['id'] === $presel ? 'selected' : '' ?>`
+- **Réponse rejetée ou modifiée** : mon `<option>` utilisait la référence comme valeur ; je l'ai remplacée par l'`id` pour comparer avec `?equipement=3`
+- **Vérification effectuée** : test avec `?equipement=3` puis sans paramètre
+- **Apprentissage** : `selected` se génère en comparant la valeur de l'URL à chaque option
+
+### Échange n° 10
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 15 min, j'ai validé les champs mais les erreurs ne s'affichaient pas et le formulaire se vidait
+- **Prompt envoyé** : Comment afficher toutes les erreurs de validation dans une alerte et garder les valeurs saisies dans le formulaire ?
+- **Réponse retenue** : remplir un tableau `$erreurs`, l'afficher dans un `<div class="alert alert-danger">` avec un `foreach` si non vide, et remettre chaque valeur dans `value="..."` (`$emprunteur`, `$email`, dates) ; pour le `<select>`, réutiliser `selected`
+- **Réponse rejetée ou modifiée** : seulement la première erreur était proposée, j'ai gardé la liste complète ; l'insertion ne s'exécute que si `$erreurs` est vide
+- **Vérification effectuée** : envoi d'un formulaire vide (toutes les erreurs listées) puis partiellement rempli (valeurs conservées)
+- **Apprentissage** : l'insertion ne se fait que si `$erreurs` est vide, sinon on réaffiche le formulaire
+
+### Échange n° 11
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : 5 min, je savais qu'il fallait protéger l'affichage mais pas avec quelle fonction
+- **Prompt envoyé** : Comment échapper correctement une valeur saisie avant de l'afficher dans le HTML en PHP ? Donne une fonction courte réutilisable
+- **Réponse retenue** : `htmlspecialchars($valeur, ENT_QUOTES, 'UTF-8')`, encapsulée dans la fonction `e()` de `inc/db.php`, utilisée dans `value="<?= e($email) ?>"` et dans les messages d'erreur
+- **Réponse rejetée ou modifiée** : sans `ENT_QUOTES`, un guillemet dans `value="..."` casserait l'attribut, donc je l'ai ajouté
+- **Vérification effectuée** : saisie de `<script>alert(1)</script>` comme nom, affiché en texte sans s'exécuter
+- **Apprentissage** : toute valeur venant de l'utilisateur est échappée à l'affichage (protection XSS)
 
 
 
