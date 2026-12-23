@@ -9,7 +9,7 @@
 | **Dépôt public** |https://github.com/harenamihaja/Harmonisation_competences_ETU003162.git |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
 | **Dernier commit** | |
-| **Système et version de PHP** |WSL Linus - PHP 8.5.4 |
+| **Système et version de PHP** |WSL Linux - PHP 8.5.4 |
 
 ---
 
@@ -19,11 +19,11 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
-| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
-| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
-| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
-| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+| Écrire du SQL (CREATE, INSERT, SELECT) |  | ☐ | ☐ | x |
+| Connexion et requêtes avec PDO | ☐ | x | ☐ | ☐ |
+| Requêtes préparées | ☐ | ☐ | x | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | x | ☐ |
+| Échappement et failles XSS | x | ☐ | ☐ | ☐ |
 
 ---
 
@@ -31,7 +31,8 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+|11:04 | 1 | Complété `schema.sql`  | Aucune | — |
+|12:47 | 1 | Partie 1 terminée (connexion PDO, exécution de `schema.sql` via `init.php`) | Plusieurs difficultés, notamment les syntaxes PHP/PDO que je ne connais pas | Recherche de la syntaxe et exemples partiels via l'IA, puis relecture du code |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -43,7 +44,8 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 1 : quelle différence de comportement entre `php init.php` lancé une première fois et une seconde fois ? Quel rôle joue `PDO::ERRMODE_EXCEPTION` ? Pourquoi le fichier `.sqlite` n'est-il pas versionné ?**
 
-> Réponse :
+> Réponse : Je ne vois pas de différence lorsque je lance la commande une première et une deuxième fois, car dans `schema.sql`, le script de création de table, la table est supprimée (DROP) et recréée si elle existait déjà. Donc même si on relance `init.php`, le résultat sera toujours le même.
+
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
@@ -102,23 +104,54 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** (durée, résultat) :
-- **Prompt envoyé** :
-- **Réponse retenue** (résumé) :
+- **Partie / niveau** : 1 
+- **Essai seul avant le prompt** (durée, résultat) : 10 min
+- **Prompt envoyé** : Comment fonctionne le PDO ? Quels sont les attributs nécessaires ? Que faut-il connaître ? Donne un exemple,
+ne donne pas le code en entier
+- **Réponse retenue** (résumé) : 
+Rôle de PDO : couche d'abstraction PHP permettant d'interagir avec différents SGBD via une API unique, tout en sécurisant les requêtes contre les injections SQL grâce aux requêtes préparées.
+Fonctionnement en 3 étapes :
+Connexion (new PDO(...), généralement dans un try / catch).
+Préparation (prepare() avec des marqueurs :nom ou ?).
+Exécution et lecture (execute() puis fetch() / fetchAll()).
+3 attributs essentiels (via $options) :
+PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION (gestion des erreurs par exceptions).
+PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC (résultats en tableaux associatifs).
+PDO::ATTR_EMULATE_PREPARES => false (vraies requêtes préparées natives).
 - **Réponse rejetée ou modifiée**, avec la raison :
-- **Vérification effectuée** (documentation PHP, test dans le navigateur, relecture du code) :
+- **Vérification effectuée** (documentation PHP, test dans le navigateur, relecture du code) : relecture du code 
 - **Apprentissage** (une phrase, avec vos mots) :
+PDO est la couche d'accès qui permet de communiquer avec des BDD ; elle fonctionne en 3 étapes : connexion, préparation, exécution.
+Ses attributs sont : PDO::ATTR_ERRMODE avec la valeur recommandée => PDO::ATTR_ERRMODE et PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC (tableaux associatifs propres) qui est le format des données
 
-### Échange n° 2
+### Échange n° 2 
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** :
-- **Prompt envoyé** :
+- **Partie / niveau** : 1
+- **Essai seul avant le prompt** : 10 min, j'ai écrit prepare au lieu de exec
+- **Prompt envoyé** : Après avoir connecté le PDO, j'ai ensuite un fichier SQL qui me permettra de créer les tables de ma base, donc je dois me connecter avec et ensuite effectuer une requête SQL. Comment se présente la syntaxe de cela ? Donne un exemple sans donner le code en entier
+- **Réponse retenue** : Pour exécuter un fichier .sql de création de tables après la connexion PDO, la syntaxe générale consiste à lire le fichier en chaîne de caractères puis à le passer à $pdo->exec()
+- **Réponse rejetée ou modifiée** : 
+- **Vérification effectuée** : relecture de code 
+- **Apprentissage** : $pdo->exec() permet d'exécuter le script qui est dans le fichier SQL défini
+
+
+### Échange n° 3
+
+- **Partie / niveau** : 1
+- **Essai seul avant le prompt** : 10 min, j'ai écrit prepare au lieu de exec
+- **Prompt envoyé** : Lorsque je lance init, le fichier .sqlite est généré. Comment se comporte ce type de fichier (versionné...) ?
 - **Réponse retenue** :
-- **Réponse rejetée ou modifiée** :
-- **Vérification effectuée** :
-- **Apprentissage** :
+Un fichier .sqlite (ou .db) est une base de données binaire locale contenue dans un seul fichier.
+A ne pas versionner : diffs binaires illisibles, conflits de fusion impossibles, historique qui gonfle vite et risque de fuite de données locales.
+bonne pratique : versionner plutôt schema.sql (et éventuellement seed.sql), puis ajouter dans .gitignore :
+  .sqlite
+- **Réponse rejetée ou modifiée** : 
+- **Vérification effectuée** : relecture de code 
+- **Apprentissage** : le fichier .sqlite n'est pas versionné car c'est la BDD binaire locale non modifiable manuellement ; c'est le schema.sql qu'il faut versionner
+
+
+
+
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
