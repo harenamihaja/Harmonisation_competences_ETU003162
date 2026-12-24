@@ -37,7 +37,10 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |13:50 | 2 | `liste.php` : `require` de `inc/db.php`, connexion via `connecter()`, `SELECT * FROM equipements ORDER BY reference`, remplacement des lignes en dur par une boucle `foreach` avec `<?= ... ?>` | Ne savais pas comment mélanger PHP et HTML proprement dans le tableau (`foreach ... : ... endforeach;`) | Syntaxe alternative des boucles PHP dans les templates, vérifiée en relisant le code |
 |14:20 | 2 | Badge d'état coloré selon `etat` via la fonction `badgeEtatClass()`, lien « Voir » vers `detail.php?id=<?= (int) $eq['id'] ?>` | J'avais écrit des `if / elseif` pour associer l'état à la classe Bootstrap : code lourd et répétitif | Échange IA n° 3 : utilisation de `match` (PHP 8) avec `default`, testé dans le navigateur |
 |14:34 | 2 | Partie 2 terminée : la liste s'affiche depuis la base SQLite | Casse et accents de l'état (« Prêté » / « prêté ») qui donnaient le badge gris par défaut | `mb_strtolower(trim(...))` avant le `match` |
-| | 3 | | | |
+|14:55 | 3 | `formulaire.php` : liste déroulante des équipements « Disponible » via requête préparée (`WHERE etat = :etat`) | Ne savais pas ajouter une condition à la requête PDO de façon sûre | Échange IA n° 6 : `prepare()` + marqueur nommé + `execute()` |
+|15:25 | 3 | Fusion du traitement dans `formulaire.php` (GET = affichage, POST = traitement), suppression de `enregistrer_pret-traitement.php`, présélection de l'équipement avec `?equipement=3` | Ne voyais pas comment réafficher le formulaire avec les erreurs ; `selected` ne fonctionnait pas | Échanges IA n° 8 et 9 : test de `REQUEST_METHOD`, valeur de l'option remplacée par l'`id` |
+|15:50 | 3 | Validation des champs avec liste d'erreurs dans une alerte, conservation des valeurs saisies, échappement via `e()` (`htmlspecialchars`) | Erreurs non affichées, formulaire vidé, guillemets cassant `value="..."` | Échanges IA n° 10 et 11 : tableau `$erreurs`, `ENT_QUOTES` |
+|16:23 | 3 | Partie 3 terminée : transaction (`INSERT` du prêt + `UPDATE` de l'état), redirection vers `liste.php`, tests du formulaire | Que faire si l'`UPDATE` échoue après l'`INSERT` | Échange IA n° 7 : `beginTransaction()` / `commit()` / `rollBack()` dans un `try/catch` |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -58,7 +61,7 @@ int est devant `$eq['id']` pour pourvoir envoyer la valeur de l'id en type int
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
-> Réponse :
+> Réponse : Avec la redirection, F5 recharge juste la page et n'enregistre rien de plus. Sans redirection, F5 renverrait le formulaire et l'insertion en base serait refaite à chaque actualisation. 
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
