@@ -62,8 +62,8 @@ function badgeEtatClass(string $etat): string
       <tbody>
         <?php foreach ($equipements as $eq): ?>
         <tr>
-           <td><?= ($eq['reference']) ?></td>
-           <td><?= ($eq['designation']) ?></td>
+           <td><?= e($eq['reference']) ?></td>
+           <td><?= e($eq['designation']) ?></td>
           <td><span class="badge rounded-pill <?= badgeEtatClass(e($eq['etat'])) ?>"><?= e($eq['etat']) ?></span></td>
           <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
         </tr>

@@ -41,7 +41,11 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |15:25 | 3 | Fusion du traitement dans `formulaire.php` (GET = affichage, POST = traitement), suppression de `enregistrer_pret-traitement.php`, présélection de l'équipement avec `?equipement=3` | Ne voyais pas comment réafficher le formulaire avec les erreurs ; `selected` ne fonctionnait pas | Échanges IA n° 8 et 9 : test de `REQUEST_METHOD`, valeur de l'option remplacée par l'`id` |
 |15:50 | 3 | Validation des champs avec liste d'erreurs dans une alerte, conservation des valeurs saisies, échappement via `e()` (`htmlspecialchars`) | Erreurs non affichées, formulaire vidé, guillemets cassant `value="..."` | Échanges IA n° 10 et 11 : tableau `$erreurs`, `ENT_QUOTES` |
 |16:23 | 3 | Partie 3 terminée : transaction (`INSERT` du prêt + `UPDATE` de l'état), redirection vers `liste.php`, tests du formulaire | Que faire si l'`UPDATE` échoue après l'`INSERT` | Échange IA n° 7 : `beginTransaction()` / `commit()` / `rollBack()` dans un `try/catch` |
-| | 4 | | | |
+|16:40 | 4 | `detail.php` : lecture de `$_GET['id']`, requête préparée `SELECT * FROM equipements WHERE id = :id`, affichage de la référence, de la désignation et de l'état | Page vide, puis boucle sur l'historique des prêts qui ne fonctionnait pas (`endforeach`) | Échange IA n° 12 : syntaxe alternative `foreach (...) : ... endforeach;` (deux-points obligatoires) |
+|17:05 | 4 | Historique des prêts (`SELECT * FROM prets WHERE equipement_id = :id`) affiché avec `foreach`, ajout de 6 équipements « Disponible » dans la base pour tester | Ne savais pas comment ajouter des équipements sans relancer `init.php` (qui supprime les tables et les prêts) | `INSERT` direct dans le fichier `.sqlite`, sans toucher à `schema.sql` |
+|17:30 | 4 | Bouton « Emprunter » affiché seulement si `etat === 'Disponible'`, lien `formulaire.php?equipement=<?= (int) $equipement['id'] ?>` pour la présélection | Le bouton menait encore à `formulaire.html` : aucune présélection | Lien remplacé par `formulaire.php?equipement=<id>` (déjà géré par `$_GET['equipement']`), liens `liste.html` passés en `liste.php` |
+|17:50 | 4 | Identifiant invalide ou inexistant : validation avec `filter_var(..., FILTER_VALIDATE_INT)`, message d'erreur et `http_response_code(404)` puis `exit` | Warning `Undefined array key "id"` sans paramètre ; erreur mise dans `$erreurs[]` mais jamais affichée | Test de `$_GET['id'] ?? null`, page d'erreur dédiée avec code 404, testée avec `?id=999`, `?id=abc` et sans `id` |
+|18:10 | 4 | Partie 4 terminée : échappement avec `e()` de toutes les valeurs issues de la base dans `detail.php` et `liste.php` | Valeurs affichées sans `e()` dans `detail.php` et pour la référence et la désignation dans `liste.php` | Ajout de `e()` partout où une valeur de la base est affichée |
 | | 5 | | | |
 | | 6 | | | |
 | | 7 | | | |
@@ -260,6 +264,16 @@ $equipement_dispo = $stmt->fetchAll();
 
 
 
+### Échange n° 12
+
+- **Partie / niveau** : 4
+- **Essai seul avant le prompt** : 10 min, j'ai écrit la boucle `foreach` de l'historique des prêts avec `endforeach` mais PHP affichait une erreur de syntaxe
+- **Prompt envoyé** : Pourquoi `endforeach` ne fonctionne pas dans ma boucle `<?php foreach($historique_prets as $historique) ?> ... <?php endforeach ?>` ?
+- **Réponse retenue** : avec la syntaxe alternative, il faut mettre `:` après le `foreach (...)`, et terminer par `endforeach;` : `<?php foreach ($historique_prets as $historique) : ?> ... <?php endforeach; ?>`. L'autre syntaxe utilise les accolades `{ ... }`
+- **Réponse rejetée ou modifiée** : j'ai gardé la syntaxe avec `:` et `endforeach;` car elle est plus lisible quand on mélange PHP et HTML
+- **Vérification effectuée** : rechargement de `detail.php?id=1` dans le navigateur, l'historique s'affiche
+- **Apprentissage** : `foreach (...) :` se ferme avec `endforeach;` et `foreach (...) {` avec `}` ; on ne peut pas mélanger les deux
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -270,7 +284,10 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| `PHP Parse error: syntax error, unexpected token "endforeach"` (`seance-02/detail.php`, ligne de l'`endforeach` de l'historique) | `foreach` écrit sans `:` (`<?php foreach(...) ?>`) alors que je fermais avec `endforeach` (syntaxe alternative) | `<?php foreach ($historique_prets as $historique) : ?>` et `<?php endforeach; ?>` | Choisir une syntaxe et la garder : `:` avec `endforeach;`, ou `{ }` |
+| `Warning: Undefined array key "id"` (`seance-02/detail.php`, ligne 5 : `$id = $_GET['id'];`) | Ouverture de `detail.php` sans `?id=` dans l'URL | `$_GET['id'] ?? null` avec `filter_var(..., FILTER_VALIDATE_INT)` | Ne jamais lire `$_GET` ou `$_POST` sans vérifier que la clé existe |
+| Pas de message PHP : l'équipement inexistant donnait une page vide (`?id=999`), code HTTP 200 | Le cas `!$equipement` remplissait `$erreurs[]`, qui n'était jamais affichée, et le reste de la page s'exécutait | `http_response_code(404)`, message d'erreur affiché, puis `exit` | Arrêter le script (`exit`) dès qu'une erreur empêche d'afficher la page |
+| Pas de message d'erreur : le formulaire s'ouvrait sans équipement présélectionné | Le bouton « Emprunter » pointait vers `formulaire.html` sans paramètre `equipement` | `href="formulaire.php?equipement=<?= (int) $equipement['id'] ?>"` | Vérifier l'URL effective du lien dans le navigateur après chaque modification |
 
 ---
 

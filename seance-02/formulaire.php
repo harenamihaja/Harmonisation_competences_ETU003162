@@ -8,7 +8,6 @@ $date_sortie = '';
 $date_retour = '';
 $souvenir    = false;
 $erreurs     = [];
-// Présélection via formulaire.php?equipement=3
 $equipement_id = (int) ($_GET['equipement'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -55,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute(['etat' => 'Prêté', 'id' => $equipement['id']]);
             $pdo->commit();
 
-            header('Location: liste.php');
+            header('Location: detail.php?id='.$equipement['id']);
             exit;
         } catch (PDOException $ex) {
             $pdo->rollBack();
@@ -83,12 +82,6 @@ $equipement_dispo = $stmt->fetchAll();
 
 <body class="d-flex flex-column min-vh-100">
     <header>
-
-        <!-- <nav>
-            <a href="index.php">Accueil</a>
-            <a href="liste.php">Équipements</a>
-            <a href="formulaire.php">Nouveau prêt</a>
-        </nav> -->
         <nav class="navbar navbar-expand-lg bg-body-tertiary">
             <div class="container-fluid">
                 <a class="navbar-brand" href="#">
@@ -109,9 +102,6 @@ $equipement_dispo = $stmt->fetchAll();
                 </div>
             </div>
         </nav>
-
-
-
     </header>
 
     <main class="container-lg my-4">
