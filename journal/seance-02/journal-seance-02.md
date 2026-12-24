@@ -46,7 +46,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 |17:30 | 4 | Bouton « Emprunter » affiché seulement si `etat === 'Disponible'`, lien `formulaire.php?equipement=<?= (int) $equipement['id'] ?>` pour la présélection | Le bouton menait encore à `formulaire.html` : aucune présélection | Lien remplacé par `formulaire.php?equipement=<id>` (déjà géré par `$_GET['equipement']`), liens `liste.html` passés en `liste.php` |
 |17:50 | 4 | Identifiant invalide ou inexistant : validation avec `filter_var(..., FILTER_VALIDATE_INT)`, message d'erreur et `http_response_code(404)` puis `exit` | Warning `Undefined array key "id"` sans paramètre ; erreur mise dans `$erreurs[]` mais jamais affichée | Test de `$_GET['id'] ?? null`, page d'erreur dédiée avec code 404, testée avec `?id=999`, `?id=abc` et sans `id` |
 |18:10 | 4 | Partie 4 terminée : échappement avec `e()` de toutes les valeurs issues de la base dans `detail.php` et `liste.php` | Valeurs affichées sans `e()` dans `detail.php` et pour la référence et la désignation dans `liste.php` | Ajout de `e()` partout où une valeur de la base est affichée |
-| | 5 | | | |
+|18:45 | 5 | Création de `inc/header.php` et `inc/footer.php` : `<head>`, navigation, pied de page et scripts sortis des pages ; `liste.php`, `formulaire.php` et `detail.php` les chargent par `require` | Les trois pages dupliquaient le même bloc HTML (navigation, pied de page) | Copie du bloc commun dans les deux fichiers, remplacé dans chaque page par un `require` |
+|19:05 | 5 | Titre de page variable (`$titre`) et lien actif de la navigation selon `$page`, via une petite fonction `lienNav()` dans `header.php` | Le lien « Équipements » restait toujours actif (`active` écrit en dur), et `detail.php` avait un titre figé « VP-001 » | Variables `$titre` et `$page` définies avant le `require`, valeurs par défaut avec `??` ; testé sur les 3 pages |
+|19:15 | 5 | Partie 5 terminée : toutes les pages utilisent ces deux fichiers, sans dupliquer de page | Liens `index.html` / `liste.html` encore présents dans l'ancienne navigation | Liens passés en `.php` dans le fichier commun, vérifié dans le navigateur |
 | | 6 | | | |
 | | 7 | | | |
 
@@ -69,7 +71,11 @@ int est devant `$eq['id']` pour pourvoir envoyer la valeur de l'id en type int
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
-> Réponse :
+> Réponse : Environ 45 lignes étaient identiques dans les trois pages (`liste.php`, `formulaire.php`, `detail.php`) : une trentaine pour le `<head>` et la barre de navigation, une dizaine pour le pied de page et les scripts. Elles sont maintenant dans `inc/header.php` et `inc/footer.php`, donc écrites une seule fois.
+>
+> `include` et `require` chargent tous deux un fichier PHP, mais si le fichier est introuvable, `include` n'émet qu'un avertissement et la page continue, alors que `require` provoque une erreur fatale et arrête le script. On utilise `require` pour ce dont la page ne peut pas se passer (connexion à la base, en-tête).
+>
+> Le partage de variables est fragile parce que le fichier inclus lit les variables de la page appelante (`$titre`, `$page`) sans qu'elles soient déclarées nulle part : une faute de frappe ou un oubli donne un titre vide ou aucun lien actif, sans vraie erreur. L'ordre compte (il faut définir les variables avant le `require`), et le fichier inclus peut écraser sans le vouloir une variable de la page. Pour limiter cela, `header.php` donne une valeur par défaut avec `??`.
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
