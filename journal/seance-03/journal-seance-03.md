@@ -100,24 +100,33 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
+- **Partie / niveau** : 1
 - **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
+- **Prompt envoyé** :$chemin = ___($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+    return $chemin === '/' ? '/' : ___($chemin, '/');
+
+Aide moi à comprendre cela
 - **Réponse retenue (résumé)** :
+Il sert à normaliser les URL dans un système de routage PHP. Ainsi,  comparer le chemin retourné avec les routes sans se soucier des paramètres GET ni du slash final.
+parse_url() : récupérer le chemin de l'URL
+rtrim() supprime les caractères indiqués à la fin d'une chaîne de caractères.
 - **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture du code
 - **Apprentissage (une phrase, avec vos mots)** :
+parse_url() et rtrim() permet donc de normaliser les url pour la redirection et routage
 
 ### Échange n° 2
 
-- **Partie / niveau** :
+- **Partie / niveau** : 1
 - **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
+- **Prompt envoyé** : comment faire en sorte pour que la fonction de connexion ouvre la connexion une seule fois par requete, quel que soit le nombre d'appels à `connecter()` avec sqlite
 - **Réponse retenue (résumé)** :
+Tu peux utiliser une variable statique dans ta fonction connecter().
+L'idée est de conserver la connexion SQLite après le premier appel, puis de retourner cette même connexion lors des appels suivants.
 - **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture de code 
 - **Apprentissage (une phrase, avec vos mots)** :
-
+la connexion ne s'ouvre pas à chaque nouvel appel
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
