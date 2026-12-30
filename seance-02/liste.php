@@ -2,7 +2,11 @@
 require __DIR__ . '/inc/db.php';
 
 $pdo = connecter();
-$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+$q = $_GET['q'] ?? '';
+
+$stmt = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE :q ORDER BY reference');
+$stmt->execute(['q' => '%' . $q . '%']);
+$equipements = $stmt->fetchAll();
 
 
 function badgeEtatClass(string $etat): string
@@ -25,6 +29,13 @@ require __DIR__ . '/inc/header.php';
 
   <main class="container-lg my-4">
     <h2>Équipements</h2>
+    <form method="get" action="liste.php" class="row g-2 mb-3">
+      <div class="col-auto flex-grow-1">
+        <label for="q" class="visually-hidden">Rechercher une désignation</label>
+        <input type="search" class="form-control" id="q" name="q" value="<?= e($q) ?>" placeholder="Rechercher une désignation">
+      </div>
+      <div class="col-auto"><button type="submit" class="btn btn-primary">Rechercher</button></div>
+    </form>
     <div class="border rounded-3 overflow-auto">
     <table class="table table-striped mb-0">
       <thead>

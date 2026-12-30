@@ -87,12 +87,12 @@ int est devant `$eq['id']` pour pourvoir envoyer la valeur de l'id en type int
 
 | Test | Résultat observé | Conforme au cahier des charges ? |
 |---|---|---|
-| Formulaire vide | | |
-| E-mail invalide | | |
-| Retour antérieur à la sortie | | |
-| Prêt valide : prêt enregistré, état de l'équipement modifié | | |
-| Actualisation (F5) après enregistrement | | |
-| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | | |
+| Formulaire vide | Page réaffichée (HTTP 200) avec 3 erreurs : nom obligatoire, e-mail invalide, dates obligatoires ; rien enregistré | Oui |
+| E-mail invalide | Erreur « L'e-mail est invalide. » ; rien enregistré | Oui |
+| Retour antérieur à la sortie | Erreur « La date de retour doit être postérieure à la date de sortie. » ; rien enregistré | Oui |
+| Prêt valide : prêt enregistré, état de l'équipement modifié | Redirection 302 vers `detail.php?id=5` ; prêts 5 → 6, état « Disponible » → « Prêté » | Oui |
+| Actualisation (F5) après enregistrement | On est sur `detail.php` (redirection) : rechargement sans renvoi du formulaire, toujours 1 prêt. Renvoyer le même POST donne « L'équipement choisi n'est pas disponible. » | Oui |
+| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | POST avec `equipement=1` (prêté) : erreur « L'équipement choisi n'est pas disponible. » ; aucun prêt ajouté | Oui |
 
 ---
 
@@ -100,19 +100,22 @@ int est devant `$eq['id']` pour pourvoir envoyer la valeur de l'id en type int
 
 ### Expérience A : injection SQL
 
-- **Requête avec concaténation** (copiez la ligne de code) :
-- **Recherche normale** (valeur saisie et résultat) :
-- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :
-- **Correction appliquée** (copiez la ligne de code) :
-- **Résultat après correction** :
+- **Requête avec concaténation** : `$sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";`
+- **Recherche normale** : `q=Cam` → 1 ligne (`CA-007`).
+- **Recherche `' OR '1'='1`** :
+  - Requête obtenue : `... WHERE designation LIKE '%' OR '1'='1%' ORDER BY reference`
+  - Résultat : les 10 équipements.
+  - Explication : l'apostrophe ferme la chaîne SQL, la suite est exécutée comme du code. Ici c'est surtout `LIKE '%'` qui accepte tout. Avec `zzz' OR '1'='1' -- ` (0 ligne attendue), on obtient 10 lignes dans l'ordre des `id` : `--` a commenté le `ORDER BY`.
+- **Correction appliquée** : `$stmt = $pdo->prepare('... WHERE designation LIKE :q ORDER BY reference'); $stmt->execute(['q' => '%' . $q . '%']);`
+- **Résultat après correction** : `q=Cam` donne toujours `CA-007` ; les deux injections donnent 0 ligne (saisie traitée comme texte).
 
 ### Expérience B : faille XSS
 
-- **Ligne de code sans échappement** :
-- **Valeur enregistrée** :
-- **Comportement observé dans la page** :
-- **Explication** :
-- **Correction appliquée et résultat** :
+- **Ligne de code sans échappement** (`detail.php`) : `<span> <?= $historique['emprunteur'] ?></span>`
+- **Valeur enregistrée** : `<script>alert('XSS')</script>` comme nom d'emprunteur.
+- **Comportement observé dans la page** : le HTML contient la balise brute `<script>alert('XSS')</script>` ; le navigateur l'exécute et ouvre une alerte « XSS » à chaque affichage de la page (vérifié dans le HTML servi, pas dans un navigateur).
+- **Explication** : sans échappement, `<` et `>` restent des balises : la donnée devient du code (XSS stocké, touche tous les visiteurs).
+- **Correction appliquée et résultat** : `e()` remise ; le HTML devient `&lt;script&gt;alert(&#039;XSS&#039;)&lt;/script&gt;` et le texte s'affiche sans s'exécuter.
 
 ---
 
@@ -279,6 +282,36 @@ $equipement_dispo = $stmt->fetchAll();
 - **Réponse rejetée ou modifiée** : j'ai gardé la syntaxe avec `:` et `endforeach;` car elle est plus lisible quand on mélange PHP et HTML
 - **Vérification effectuée** : rechargement de `detail.php?id=1` dans le navigateur, l'historique s'affiche
 - **Apprentissage** : `foreach (...) :` se ferme avec `endforeach;` et `foreach (...) {` avec `}` ; on ne peut pas mélanger les deux
+
+### Échange n° 13
+
+- **Partie / niveau** : 6
+- **Essai seul avant le prompt** : *(à compléter)*
+- **Prompt envoyé** : Ajoute une recherche GET `?q=` sur la désignation dans `liste.php`, d'abord par concaténation, teste `' OR '1'='1`, puis corrige avec une requête préparée.
+- **Réponse retenue** : `prepare('... LIKE :q ...')` avec `execute(['q' => '%' . $q . '%'])` ; les `%` sont dans la valeur liée
+- **Réponse rejetée ou modifiée** : `' OR '1'='1` affiche tout surtout à cause de `LIKE '%'` ; j'ai ajouté le test `zzz' OR '1'='1' -- ` qui prouve mieux l'injection
+- **Vérification effectuée** : `curl` sur `q=Cam`, `q=' OR '1'='1`, `q=zzz`, avant et après correction
+- **Apprentissage** : une requête préparée sépare le SQL de la donnée
+
+### Échange n° 14
+
+- **Partie / niveau** : 6
+- **Essai seul avant le prompt** : *(à compléter)*
+- **Prompt envoyé** : Retire l'échappement du nom de l'emprunteur dans `detail.php`, enregistre un prêt `<script>alert('XSS')</script>`, explique le résultat, puis remets l'échappement.
+- **Réponse retenue** : retrait de `e()` sur une seule ligne, puis comparaison du HTML servi avant et après
+- **Réponse rejetée ou modifiée** : base sauvegardée avant le test et restaurée après, pour garder les données de départ
+- **Vérification effectuée** : HTML lu avec `curl` ; la boîte `alert` est à constater dans un navigateur
+- **Apprentissage** : même avec une insertion sécurisée, l'affichage doit être échappé
+
+### Échange n° 15
+
+- **Partie / niveau** : 3
+- **Essai seul avant le prompt** : *(à compléter)*
+- **Prompt envoyé** : Exécute les tests du formulaire (vide, e-mail invalide, dates inversées, prêt valide, F5, équipement déjà prêté) et note les résultats.
+- **Réponse retenue** : tests par `curl` sur `formulaire.php`, en comptant les prêts et l'état de l'équipement en base
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : base restaurée après les tests
+- **Apprentissage** : le serveur doit revalider l'état de l'équipement, car le champ du formulaire est modifiable
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
