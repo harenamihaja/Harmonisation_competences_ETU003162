@@ -42,8 +42,8 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | `public/index.php` d'observation de la requête (`php -S localhost:8000 -t public`) ; `chemin_courant()` dans `src/helpers.php` (`parse_url` + `rtrim`) ; constantes `RACINE`, `DB_FILE`, `NOM_APPLICATION` dans `src/config.php` ; connexion PDO déplacée dans `src/db.php`, ouverte une seule fois ; `e()` déplacée dans `helpers.php` | Les constantes et `e()` étaient mélangées avec la connexion dans `db.php` ; `connecter()` ouvrait une nouvelle connexion à chaque appel | Constantes dans `config.php` ; variable `static $pdo` dans `connecter()` ; test : deux appels renvoient le même objet (`===` vrai) |
-| | 2 | | | |
+|11:00 | 1 | `public/index.php` d'observation de la requête (`php -S localhost:8000 -t public`) ; `chemin_courant()` dans `src/helpers.php` (`parse_url` + `rtrim`) ; constantes `RACINE`, `DB_FILE`, `NOM_APPLICATION` dans `src/config.php` ; connexion PDO déplacée dans `src/db.php`, ouverte une seule fois ; `e()` déplacée dans `helpers.php` | Les constantes et `e()` étaient mélangées avec la connexion dans `db.php` ; `connecter()` ouvrait une nouvelle connexion à chaque appel | Constantes dans `config.php` ; variable `static $pdo` dans `connecter()` ; test : deux appels renvoient le même objet (`===` vrai) |
+| 15:00| 2 | `repartir()` dans `src/router.php` : parcours de la table de routes de `src/routes.php`, `preg_match` sur chaque motif, comparaison de la méthode, appel de l'action avec `$action(...)` ; captures converties en entiers avec `intval` ; 404 si aucun chemin ne correspond, 405 si le chemin existe mais pas pour cette méthode | Motifs `(d+)` sans antislash dans `routes.php` : `/equipements/5` aurait toujours donné 404. La fonction `erreur()` n'existe pas encore | Motifs corrigés en `(\d+)` ; drapeau `$chemin_connu` pour distinguer 405 de 404 ; `erreur(int $code, string $message)` à définir |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -56,9 +56,10 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 > Réponse : avant `rtrim`, `/equipements/` est un autre chemin que `/equipements`, donc il ne correspond à aucune route (404). Après `rtrim`, le `/` final est enlevé et les deux adresses mènent à la même page (sauf `/`, qui reste `/`). `public/` est la racine pour que seul `index.php` soit accessible depuis le navigateur : `src/`, `templates/` et `data/` (la base) restent hors de portée.
 
 
+
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
-> Réponse :
+> Réponse : `...` transforme un tableau en arguments séparés (`$action(...[3])` = `$action(3)`). 404 = l'adresse n'existe pas ; 405 = elle existe, mais pas avec cette méthode. Convertir en entier dans le routeur évite de le refaire dans chaque action : les captures sont des chaînes, et l'action reçoit un `int` fiable.
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
@@ -101,7 +102,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** : 1
+- **Partie / niveau** : 1 / 1
 - **Essai seul avant le prompt (durée, résultat)** :
 - **Prompt envoyé** :$chemin = ___($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
     return $chemin === '/' ? '/' : ___($chemin, '/');
@@ -118,7 +119,7 @@ parse_url() et rtrim() permet donc de normaliser les url pour la redirection et 
 
 ### Échange n° 2
 
-- **Partie / niveau** : 1
+- **Partie / niveau** : 1 / 1
 - **Essai seul avant le prompt (durée, résultat)** :
 - **Prompt envoyé** : comment faire en sorte pour que la fonction de connexion ouvre la connexion une seule fois par requete, quel que soit le nombre d'appels à `connecter()` avec sqlite
 - **Réponse retenue (résumé)** :
@@ -130,7 +131,51 @@ L'idée est de conserver la connexion SQLite après le premier appel, puis de re
 la connexion ne s'ouvre pas à chaque nouvel appel
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
+### Échange n° 3
+
+- **Partie / niveau** : 2 / 1
+- **Essai seul avant le prompt (durée, résultat)** :
+- **Prompt envoyé** : Aucun chemin ne correspond : 404. 405 si le chemin existe mais pas pour cette méthode. (complétion des blancs de `repartir()` dans `router.php`)
+- **Réponse retenue (résumé)** : `preg_match` pour tester chaque motif, `intval` pour convertir les captures, un drapeau `$chemin_connu` pour renvoyer 405 plutôt que 404, et ajout de commentaires expliquant chaque étape.
+- **Réponse rejetée ou modifiée, avec la raison** : Aucune. L'IA a aussi corrigé `(d+)` en `(\d+)` dans `routes.php`.
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture du code
+- **Apprentissage (une phrase, avec vos mots)** : Un 405 veut dire que l'adresse existe mais pas avec cette méthode ; un 404 veut dire que l'adresse n'existe pas du tout.
+
+### Échange n° 4
+
+- **Partie / niveau** : 1
+- **Essai seul avant le prompt (durée, résultat)** :
+- **Prompt envoyé** : Comment compléter l'expression régulière d'une route PHP pour capturer uniquement un identifiant numérique dans l'URL `/equipements/3`, sans accepter `/equipements/abc` ?
+- **Réponse retenue (résumé)** : Utiliser `(\d+)` pour capturer un ou plusieurs chiffres, avec `^` et `$` pour délimiter le chemin.
+- **Réponse rejetée ou modifiée, avec la raison** : Aucune.
+- **Vérification effectuée (documentation, test, relecture du code)** : Relecture du code.
+- **Apprentissage (une phrase, avec vos mots)** : J'ai appris à utiliser une expression régulière pour capturer uniquement un identifiant numérique dans une URL et rejeter les chemins invalides.
 ---
+
+### Échange n° 5
+
+- **Partie / niveau** : 2 / 1
+- **Essai seul avant le prompt (durée, résultat)** :
+- **Prompt envoyé** : (suite de l'échange n° 4) l'IA a relevé en lisant `routes.php` que les motifs `(d+)` n'avaient pas d'antislash.
+- **Réponse retenue (résumé)** : Sans antislash, `d+` cherche la lettre « d » répétée, pas des chiffres. Il faut écrire `(\d+)` dans `/equipements/(\d+)` et `/prets/(\d+)/retour`.
+- **Réponse rejetée ou modifiée, avec la raison** : Aucune.
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture du code ; test à faire avec `GET /equipements/3` et `GET /equipements/abc` (partie 4).
+- **Apprentissage (une phrase, avec vos mots)** : Un oubli d'antislash dans un motif donne un 404 sans message d'erreur PHP, il faut donc tester une route avec un identifiant.
+
+### Échange n° 6
+
+- **Partie / niveau** : 2 / 1
+- **Essai seul avant le prompt (durée, résultat)** :
+- **Prompt envoyé** : peux-tu ajouter des échanges logiques et ajoute aussi le journal des étapes
+- **Réponse retenue (résumé)** : Commentaires numérotés dans `repartir()` qui suivent l'ordre logique : test du motif, chemin connu, comparaison de la méthode, appel de l'action, puis 405 ou 404. Ligne de la partie 2 remplie dans le journal des étapes.
+- **Réponse rejetée ou modifiée, avec la raison** : 
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture du code
+- **Apprentissage (une phrase, avec vos mots)** : Dans `repartir()`, `continue` sert à passer à la route suivante, et `return` à arrêter dès qu'une action a été appelée.
+
+
+### Échange n° 3
+
+
 
 ## 6. Erreurs et corrections
 

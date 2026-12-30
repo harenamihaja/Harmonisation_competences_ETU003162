@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
 
-// La connexion est ouverte au premier appel, puis réutilisée aux appels suivants
 function connecter(): PDO
 {
     static $pdo = null;
