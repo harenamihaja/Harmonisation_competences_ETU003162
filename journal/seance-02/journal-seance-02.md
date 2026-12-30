@@ -339,63 +339,64 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 ---
 
-## 8. Auto-évaluation finale (sans IA, de mémoire)
+## 8. Auto-évaluation finale (Sans IA, de mémoire)
 
 **1. Différence entre GET et POST, avec un usage de chacun dans l'application**
 
-> 
+> GET affiche les valeurs dans l'URL, donc il n'est pas sécurisé pour envoyer des données. Exemple : la recherche `liste.php?q=...`. POST n'affiche pas les valeurs dans l'URL. Exemple : le formulaire de prêt.
 
 **2. Pourquoi une requête préparée plutôt qu'une concaténation ?**
 
-> 
+> Une requête préparée n'interprète pas la valeur comme du code. Cela évite l'injection SQL.
 
 **3. Rôle de `htmlspecialchars`, et faille évitée**
 
-> 
+> Elle échappe les caractères spéciaux (`<`, `>`, guillemets) pour qu'ils ne soient pas confondus avec du code. Elle évite la faille XSS.
 
 **4. Pourquoi rediriger après un POST réussi ?**
 
-> 
+> Pour que la valeur ne soit pas réinsérée quand on recharge la page (F5).
 
 **5. Différence entre `include` et `require`**
 
-> 
+> `include` intègre le code dans la page. Si le fichier manque, il affiche un avertissement et continue. `require` importe le fichier nécessaire. Si le fichier manque, il s'arrête avec une erreur.
 
 **6. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
 
-> 
+> 1. Le code est peu lisible : PHP, HTML et SQL sont mélangés.
+> 2. Du code est répété d'une page à l'autre.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : difference entre include et require
+- **Une notion encore floue** : faille xss
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : 
+- **Part du travail assistée par l'IA** (estimation en %) : 60
 - **Trois répétitions ou défauts repérés dans mon code actuel** (pour la séance 3) :
-  1.
-  2.
-  3.
+  1. Le traitement est refait dans chaque page : connexion à la base, requêtes SQL et validation sont écrites au début de `liste.php`, `detail.php` et `formulaire.php`, mélangées avec le HTML.
+  2. Le badge d'état est géré deux fois : `badgeEtatClass()` dans `liste.php`, mais `text-bg-success` écrit en dur dans `detail.php` (un équipement prêté s'affiche en vert).
+  3. La page d'erreur 404 est un HTML complet recopié dans `detail.php`, au lieu de réutiliser `header.php` et `footer.php`.
 - **Question à poser en début de séance 3** :
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
-| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
-| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
-| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
-| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | x | ☐ |
+| Connexion et requêtes avec PDO | ☐ | ☐ | x | ☐ |
+| Requêtes préparées | ☐ | ☐ | x | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | x | ☐ |
+| Échappement et failles XSS | ☐ | x | ☐ | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base sans erreur
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-02/` du dépôt public
-- [ ] Captures dans `journal/seance-02/captures/`
-- [ ] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
-- [ ] Tag `seance-02` créé et poussé
+- [x] `php init.php` recrée la base sans erreur
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-02/` du dépôt public
+- [x] Captures dans `journal/seance-02/captures/`
+- [x] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
+- [x] Tag `seance-02` créé et poussé
