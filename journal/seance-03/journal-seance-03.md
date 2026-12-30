@@ -44,7 +44,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 |---|---|---|---|---|
 |11:00 | 1 | `public/index.php` d'observation de la requête (`php -S localhost:8000 -t public`) ; `chemin_courant()` dans `src/helpers.php` (`parse_url` + `rtrim`) ; constantes `RACINE`, `DB_FILE`, `NOM_APPLICATION` dans `src/config.php` ; connexion PDO déplacée dans `src/db.php`, ouverte une seule fois ; `e()` déplacée dans `helpers.php` | Les constantes et `e()` étaient mélangées avec la connexion dans `db.php` ; `connecter()` ouvrait une nouvelle connexion à chaque appel | Constantes dans `config.php` ; variable `static $pdo` dans `connecter()` ; test : deux appels renvoient le même objet (`===` vrai) |
 | 15:00| 2 | `repartir()` dans `src/router.php` : parcours de la table de routes de `src/routes.php`, `preg_match` sur chaque motif, comparaison de la méthode, appel de l'action avec `$action(...)` ; captures converties en entiers avec `intval` ; 404 si aucun chemin ne correspond, 405 si le chemin existe mais pas pour cette méthode | Motifs `(d+)` sans antislash dans `routes.php` : `/equipements/5` aurait toujours donné 404. La fonction `erreur()` n'existe pas encore | Motifs corrigés en `(\d+)` ; drapeau `$chemin_connu` pour distinguer 405 de 404 ; `erreur(int $code, string $message)` à définir |
-| | 3 | | | |
+| | 3 | Migration des pages de la séance 2 : `src/helpers.php` (`e()`, `classe_etat()`, `url()`, `vue()`, `rediriger()`, `erreur()`, `chemin_courant()`) ; `src/actions.php` (six actions, requêtes préparées et validations conservées) ; `templates/layout.php` (en-tête, navigation avec lien actif selon le chemin, pied de page, `$contenu`) ; gabarits `accueil`, `liste`, `detail`, `formulaire`, `erreur` ; formulaire en GET puis POST sur `/prets/nouveau` avec redirection vers `/equipements/{id}` ; retour d'un prêt par un bouton POST `/prets/{id}/retour` ; suppression de `inc/` et des anciens gabarits ; `css/` et `js/` déplacés dans `public/` ; `init.php` basé sur `src/config.php` et `src/db.php` | Les anciens gabarits contenaient encore la connexion, `$_GET`, `$_POST` et le HTML complet de la page 404 ; le PHP de Windows n'a pas le pilote SQLite | Logique déplacée dans les actions, données passées aux gabarits par `vue()` (`extract`, `ob_start`, `ob_get_clean`) ; tests avec `curl` sur le PHP de WSL : 200, 404 (fiche inconnue, `/equipements/abc`), 405 (`POST /equipements`), 303 après enregistrement et après retour |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -63,7 +63,13 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
-> Réponse :
+> Réponse : un seul fichier PHP est accessible directement : `public/index.php`. Les fichiers de `public/` (`css/style.css`, `js/theme.js`) sont servis tels quels mais ne sont pas du PHP. Ce que contenait chaque ancienne page et qui est maintenant écrit une seule fois :
+> - la connexion à la base (`require inc/db.php` + `connecter()`) : désormais dans `src/db.php`, appelée par les actions ;
+> - le `<head>`, la navigation et le pied de page : `templates/layout.php` (avant : `inc/header.php` et `inc/footer.php`, plus un HTML complet recopié pour la 404) ;
+> - la page d'erreur 404 : `templates/erreur.php`, via `erreur()` ;
+> - le badge d'état : `classe_etat()` (avant : `badgeEtatClass()` dans `liste.php` et une classe en dur dans `detail.php`) ;
+> - l'échappement `htmlspecialchars` : `e()` dans `helpers.php` ;
+> - le choix de la page : la table de routes remplace un fichier par page.
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
@@ -173,9 +179,35 @@ la connexion ne s'ouvre pas à chaque nouvel appel
 - **Apprentissage (une phrase, avec vos mots)** : Dans `repartir()`, `continue` sert à passer à la route suivante, et `return` à arrêter dès qu'une action a été appelée.
 
 
-### Échange n° 3
+### Échange n° 7
 
+- **Partie / niveau** : 3 / 2
+- **Essai seul avant le prompt (durée, résultat)** : à renseigner
+- **Prompt envoyé** : fonctions de `src/helpers.php` : `url()`, `classe_etat()`, `vue()`, `rediriger()`, `erreur()`.
+- **Réponse retenue (résumé)** : `url()` construit l'adresse interne avec `http_build_query` pour les paramètres ; `classe_etat()` reprend le `match` de `badgeEtatClass()` ; `vue()` fait `extract($donnees)`, `ob_start()`, `require` du gabarit, `ob_get_clean()` dans `$contenu`, puis `require` de `layout.php` ; `rediriger()` envoie `Location` puis `exit` ; `erreur()` envoie le code HTTP et affiche `erreur.php` dans la mise en page.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune.
+- **Vérification effectuée (documentation, test, relecture du code)** : `php -l`, relecture du code, test d'une page affichée dans la mise en page.
+- **Apprentissage (une phrase, avec vos mots)** : `vue()` capture l'affichage du gabarit dans une variable avant de l'insérer dans `layout.php`, ce qui évite de répéter l'en-tête et le pied de page.
 
+### Échange n° 8
+
+- **Partie / niveau** : 3 / 2
+- **Essai seul avant le prompt (durée, résultat)** : à renseigner
+- **Prompt envoyé** : déplacer la logique des anciennes pages (`liste.php`, `detail.php`, `formulaire.php`) dans `src/actions.php`, et ajouter le retour d'un prêt en POST.
+- **Réponse retenue (résumé)** : une action par route avec les requêtes préparées de la séance 2 ; `action_detail` renvoie `erreur(404, ...)` si la fiche n'existe pas ; `action_enregistrer` garde les validations et la transaction (`INSERT` du prêt + `UPDATE` de l'état), ré-affiche le formulaire avec les valeurs saisies en cas d'erreur, et redirige vers `/equipements/{id}` si tout va bien ; `action_retour` met à jour `date_retour_effective`, remet l'équipement à « Disponible » et redirige.
+- **Réponse rejetée ou modifiée, avec la raison** : les codes 422 et 409, le message « Aucun prêt enregistré » et le tri de l'historique ont été retirés (absents du cahier des charges). La ligne « Salle B12 · acheté en 2023 » a été remise.
+- **Vérification effectuée (documentation, test, relecture du code)** : tests `curl` : 404 sur `/equipements/999` et `/prets/999/retour`, 200 avec formulaire ré-affiché si invalide, 303 vers `/equipements/3` après enregistrement et après retour.
+- **Apprentissage (une phrase, avec vos mots)** : une erreur de validation ré-affiche le formulaire ; seule la redirection après un POST réussi évite de renvoyer le formulaire à l'actualisation.
+
+### Échange n° 9
+
+- **Partie / niveau** : 3 / 2
+- **Essai seul avant le prompt (durée, résultat)** : à renseigner
+- **Prompt envoyé** : transformer les anciennes pages en gabarits et créer `layout.php`, sans accès à la base ni à `$_GET` ou `$_POST`.
+- **Réponse retenue (résumé)** : `layout.php` affiche `$contenu`, calcule le lien actif avec `chemin_courant()` (`str_starts_with` pour `/equipements`) et charge `css/style.css` et `js/theme.js` via `url()` ; gabarits `liste`, `detail`, `formulaire`, `accueil`, `erreur` qui utilisent `e()`, `url()` et `classe_etat()` ; bouton POST « Marquer comme retourné » pour chaque prêt non retourné.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune.
+- **Vérification effectuée (documentation, test, relecture du code)** : recherche de `.php` dans `templates/` (aucun lien), recherche de `connecter`, `$_GET`, `$_POST` dans `templates/` (aucun), pages vérifiées avec `curl`.
+- **Apprentissage (une phrase, avec vos mots)** : un gabarit ne fait qu'afficher les données reçues ; c'est l'action qui lit la requête et interroge la base.
 
 ## 6. Erreurs et corrections
 
