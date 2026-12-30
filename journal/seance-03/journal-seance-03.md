@@ -42,7 +42,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 1 | | | |
+| | 1 | `public/index.php` d'observation de la requête (`php -S localhost:8000 -t public`) ; `chemin_courant()` dans `src/helpers.php` (`parse_url` + `rtrim`) ; constantes `RACINE`, `DB_FILE`, `NOM_APPLICATION` dans `src/config.php` ; connexion PDO déplacée dans `src/db.php`, ouverte une seule fois ; `e()` déplacée dans `helpers.php` | Les constantes et `e()` étaient mélangées avec la connexion dans `db.php` ; `connecter()` ouvrait une nouvelle connexion à chaque appel | Constantes dans `config.php` ; variable `static $pdo` dans `connecter()` ; test : deux appels renvoient le même objet (`===` vrai) |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -53,7 +53,8 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 1 : quelle différence de comportement entre `/equipements` et `/equipements/` avant et après `rtrim` ? Pourquoi `public/` est-il passé en racine du serveur plutôt que `seance-03/` ?**
 
-> Réponse :
+> Réponse : avant `rtrim`, `/equipements/` est un autre chemin que `/equipements`, donc il ne correspond à aucune route (404). Après `rtrim`, le `/` final est enlevé et les deux adresses mènent à la même page (sauf `/`, qui reste `/`). `public/` est la racine pour que seul `index.php` soit accessible depuis le navigateur : `src/`, `templates/` et `data/` (la base) restent hors de portée.
+
 
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
